@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>KnowledgePilot · 知识问答 Agent</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="brand">
+        <span class="logo">◈</span>
+        <span class="brand-name">KnowledgePilot</span>
+        <span class="ver">v1.0</span>
+      </div>
+      <div class="badges" id="badges"></div>
+      <button id="newChatBtn" class="btn ghost" type="button">＋ 新会话</button>
+    </header>
+
+    <main class="layout">
+      <!-- 左侧：知识库 -->
+      <aside class="sidebar">
+        <section class="panel">
+          <h2 class="panel-title">知识库</h2>
+          <div id="dropzone" class="dropzone" tabindex="0" role="button" aria-label="上传文件">
+            <div class="dz-icon">⬆</div>
+            <div class="dz-main">点击或拖拽文件到此处上传</div>
+            <div class="dz-sub">支持 PDF / DOCX / MD / TXT / CSV / JSON / HTML</div>
+            <input type="file" id="fileInput" multiple hidden />
+          </div>
+          <div id="uploadStatus" class="upload-status"></div>
+        </section>
+
+        <section class="panel">
+          <div class="panel-head">
+            <h3>文档列表</h3>
+            <span id="docCount" class="muted"></span>
+          </div>
+          <ul id="docList" class="doc-list"></ul>
+        </section>
+
+        <section class="panel">
+          <div class="panel-head">
+            <h3>历史会话</h3>
+          </div>
+          <ul id="sessionList" class="session-list"></ul>
+        </section>
+      </aside>
+
+      <!-- 右侧：对话 -->
+      <section class="chat-panel">
+        <div id="messages" class="messages">
+          <div class="welcome" id="welcome">
+            <div class="welcome-emoji">👋</div>
+            <h1>你好，我是 KnowledgePilot</h1>
+            <p>上传文档，我会基于知识库内容回答问题，并为每个结论标注来源。</p>
+            <div class="suggestions">
+              <button type="button" class="suggestion" data-q="报销标准是多少？">报销标准是多少？</button>
+              <button type="button" class="suggestion" data-q="新员工入职需要准备什么？">新员工入职需要准备什么？</button>
+              <button type="button" class="suggestion" data-q="这个知识库目前有哪些文档？">知识库有哪些文档？</button>
+            </div>
+          </div>
+        </div>
+
+        <form id="chatForm" class="composer">
+          <textarea id="questionInput" rows="1" placeholder="输入你的问题，Enter 发送，Shift+Enter 换行"></textarea>
+          <button type="submit" id="sendBtn">发送</button>
+        </form>
+      </section>
+    </main>
+
+    <script src="app.js"></script>
+  </body>
+</html>

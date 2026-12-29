@@ -1,0 +1,42 @@
+{
+  "name": "knowledge-pilot",
+  "version": "1.0.0",
+  "description": "KnowledgePilot —— 带文件上传解析、向量数据库与工具调用 Agent 的知识问答系统",
+  "type": "module",
+  "main": "dist/index.js",
+  "scripts": {
+    "dev": "tsx watch src/index.ts",
+    "build": "tsc -p tsconfig.json",
+    "start": "node dist/index.js",
+    "typecheck": "tsc --noEmit",
+    "test": "tsx --test tests/*.test.ts",
+    "ingest": "tsx src/cli/ingest.ts",
+    "ask": "tsx src/cli/ask.ts"
+  },
+  "keywords": [
+    "rag",
+    "agent",
+    "knowledge-base",
+    "vector-database",
+    "llm",
+    "typescript"
+  ],
+  "author": "Canor",
+  "license": "MIT",
+  "engines": {
+    "node": ">=22.5.0"
+  },
+  "dependencies": {
+    "express": "^4.22.3",
+    "mammoth": "^1.13.1",
+    "multer": "^2.5.0",
+    "pdf-parse": "^1.1.1"
+  },
+  "devDependencies": {
+    "@types/express": "^4.17.23",
+    "@types/multer": "^2.3.0",
+    "@types/node": "^26.6.12",
+    "tsx": "^4.23.16",
+    "typescript": "^7.1.2"
+  }
+}
