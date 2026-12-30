@@ -2,6 +2,19 @@
 
 所有重要变更都记录在此文件。格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/)，版本号遵循 [语义化版本](https://semver.org/lang/zh-CN/)。
 
+## [1.1.0] - 2026-12-30
+
+### 新增
+
+- **get_weather 实时天气工具**：Agent 新增第 5 个工具，接入 open-meteo 免费天气 API（无需 Key）；两步调用（地理编码 → 实时天气 + 逐日预报），8 秒超时护栏；WMO 天气码中文映射（`describeWeatherCode`）；天气类问题不再被“知识库拒答”拦住，工具结果不参与 [n] 引用体系。
+- 系统提示词升级至 v1.1.0：新增“先判断问题类型”分流规则（知识库问题走检索，实时信息问题直接调工具）。
+- 新增测试 `weather-tool.test.ts`：WMO 码映射、工具注册、缺参容错、联网集成（网络不可达自动跳过）。
+
+### 变更
+
+- `TOOL_SCHEMAS` 由 4 个工具扩至 5 个；`executeTool` 分发器新增 `get_weather` 分支。
+- 《02-Agent设计》同步新增 4.5 节工具说明与提示词摘录更新。
+
 ## [1.0.1] - 2026-12-29
 
 ### 文档

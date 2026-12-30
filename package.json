@@ -1,6 +1,6 @@
 {
   "name": "knowledge-pilot",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "KnowledgePilot —— 带文件上传解析、向量数据库与工具调用 Agent 的知识问答系统",
   "type": "module",
   "main": "dist/index.js",
@@ -29,6 +29,7 @@
   "dependencies": {
     "express": "^4.22.3",
     "mammoth": "^1.13.1",
+    "marked": "^18.4.5",
     "multer": "^2.5.0",
     "pdf-parse": "^1.1.1"
   },

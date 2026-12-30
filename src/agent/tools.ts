@@ -86,7 +86,135 @@ export const TOOL_SCHEMAS: ToolSchema[] = [
       },
     },
   },
+  {
+    type: 'function',
+    function: {
+      name: 'get_weather',
+      description:
+        '查询指定城市的实时天气与未来几天预报（天气状况、气温、湿度、风速）。当用户询问天气、气温、下雨等实时气象信息时使用——知识库中没有天气数据，这类问题必须调用本工具，不要回答“知识库中未找到”。',
+      parameters: {
+        type: 'object',
+        properties: {
+          city: { type: 'string', description: '城市名，如：上海、北京、Tokyo' },
+          days: { type: 'integer', description: '预报天数 1-7，默认 3' },
+        },
+        required: ['city'],
+      },
+    },
+  },
 ];
+
+/** WMO 天气代码 → 中文描述（open-meteo 使用的标准气象代码） */
+const WMO_WEATHER_CODES: Record<number, string> = {
+  0: '晴',
+  1: '基本晴',
+  2: '局部多云',
+  3: '阴',
+  45: '雾',
+  48: '雾凇',
+  51: '小毛毛雨',
+  53: '毛毛雨',
+  55: '大毛毛雨',
+  56: '冻毛毛雨（小）',
+  57: '冻毛毛雨（大）',
+  61: '小雨',
+  63: '中雨',
+  65: '大雨',
+  66: '冻雨（小）',
+  67: '冻雨（大）',
+  71: '小雪',
+  73: '中雪',
+  75: '大雪',
+  77: '雪粒',
+  80: '小阵雨',
+  81: '阵雨',
+  82: '强阵雨',
+  85: '小阵雪',
+  86: '大阵雪',
+  95: '雷暴',
+  96: '雷暴伴小冰雹',
+  99: '雷暴伴大冰雹',
+};
+
+/** 把 WMO 天气代码翻译成中文描述（未知代码返回“天气码 N”） */
+export function describeWeatherCode(code: number): string {
+  return WMO_WEATHER_CODES[code] ?? `天气码 ${code}`;
+}
+
+/** open-meteo 地理编码结果 */
+interface GeoResult {
+  name: string;
+  country?: string;
+  admin1?: string;
+  latitude: number;
+  longitude: number;
+}
+
+/** open-meteo 天气接口返回（只取用到的字段） */
+interface WeatherPayload {
+  current?: {
+    temperature_2m: number;
+    relative_humidity_2m: number;
+    weather_code: number;
+    wind_speed_10m: number;
+  };
+  daily?: {
+    time: string[];
+    weather_code: number[];
+    temperature_2m_max: number[];
+    temperature_2m_min: number[];
+  };
+}
+
+/** 带超时的 fetch（工具失败不中断循环，异常由 executeTool 统一捕获） */
+async function fetchJson(url: string, timeoutMs = 8000): Promise<unknown> {
+  const res = await fetch(url, { signal: AbortSignal.timeout(timeoutMs) });
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  return res.json();
+}
+
+/** 执行 get_weather 工具：城市名 → 地理编码 → 实时天气 + 预报 */
+async function runGetWeather(args: Record<string, unknown>): Promise<string> {
+  const city = String(args.city ?? '').trim();
+  if (!city) return JSON.stringify({ error: 'city 不能为空，例如：上海' });
+  const days = Math.min(Math.max(Number(args.days) || 3, 1), 7);
+
+  // 1) 城市名 → 经纬度
+  const geoUrl = `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(city)}&count=1&language=zh&format=json`;
+  const geo = (await fetchJson(geoUrl)) as { results?: GeoResult[] };
+  const loc = geo.results?.[0];
+  if (!loc) return JSON.stringify({ error: `未找到城市：${city}（可尝试加国家后缀，如：巴黎 France）` });
+
+  // 2) 经纬度 → 实时天气与逐日预报
+  const wxUrl =
+    `https://api.open-meteo.com/v1/forecast?latitude=${loc.latitude}&longitude=${loc.longitude}` +
+    '&current=temperature_2m,relative_humidity_2m,weather_code,wind_speed_10m' +
+    '&daily=weather_code,temperature_2m_max,temperature_2m_min' +
+    `&timezone=auto&forecast_days=${days}`;
+  const wx = (await fetchJson(wxUrl)) as WeatherPayload;
+  if (!wx.current) return JSON.stringify({ error: '天气服务未返回当前数据' });
+
+  const daily =
+    wx.daily?.time?.map((date, i) => ({
+      date,
+      weather: describeWeatherCode(wx.daily!.weather_code[i] ?? 0),
+      maxC: wx.daily!.temperature_2m_max[i],
+      minC: wx.daily!.temperature_2m_min[i],
+    })) ?? [];
+
+  const location = [loc.country, loc.admin1, loc.name].filter(Boolean).join(' · ');
+  return JSON.stringify({
+    location,
+    current: {
+      weather: describeWeatherCode(wx.current.weather_code),
+      tempC: wx.current.temperature_2m,
+      humidityPct: wx.current.relative_humidity_2m,
+      windKmh: wx.current.wind_speed_10m,
+    },
+    daily,
+    source: 'open-meteo.com 实时天气工具（非知识库内容，回答时无需标注 [n] 引用）',
+  });
+}
 
 /** 截断字符串 */
 function truncate(text: string, max: number): string {
@@ -197,6 +325,8 @@ export async function executeTool(name: string, rawArgs: unknown, ctx: ToolConte
         return runReadDocument(args, ctx);
       case 'get_chunk':
         return runGetChunk(args, ctx);
+      case 'get_weather':
+        return await runGetWeather(args);
       default:
         return JSON.stringify({ error: `未知工具：${name}` });
     }
