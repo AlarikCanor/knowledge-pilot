@@ -17,6 +17,9 @@ data/
 # 日志与临时文件
 *.log
 npm-debug.log*
+
+# 依赖锁定文件（个人项目不提交）
+package-lock.json
 .DS_Store
 Thumbs.db
 
